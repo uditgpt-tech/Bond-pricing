@@ -2,7 +2,7 @@ Submission Header: Problem 1 – High-Precision Bond Pricing Engine
 Candidate Name: Udit Gupta
 Institution & Roll Identifier: VIT Bhopal | 23BCE11527
 GitHub Repository Link: https://github.com/uditgpt-tech/Bond-pricing
-Target Commit Hash: d92ff37594f7804b5a45bf46d744a670383490d6
+Target Commit Hash: 8415dc0573967a985b377781e1aeaa296fb3d350
 
 ## 1. Problem Definition
 Fixed-income valuation requires deterministic, audit-grade computation of Dirty Price, Accrued Interest, Clean Price, Modified Duration, Convexity, DV01, and Price Elasticity of Demand (PED) across heterogeneous day-count conventions (`ACT/360`, `ACT/365F`, `30/360`, `30E/360`, `ACT/ACT-ISDA`), payment frequencies (`1, 2, 4, 12`), and irregular calendar boundaries (leap years, month-end clamping, stub periods) at sub-microsecond latency.
@@ -12,7 +12,7 @@ Fixed-income valuation requires deterministic, audit-grade computation of Dirty 
 - **Decision Trade-Off & Rationale**: Selected zero-dependency ISO C++14 with 80-bit extended-precision `long double` (~19 decimal digits) and Neumaier compensated summation instead of arbitrary-precision heap-allocated `BigDecimal` libraries. This avoids dynamic allocation per arithmetic operation while maintaining `< 1e-12` pricing parity and >700k valuations/sec throughput.
 
 ## 3. User Interface Design
-Headless deterministic CLI (`bond_engine <csv_path>`) emitting pipe-delimited per-ISIN valuation metrics (`Clean`, `Accrued`, `Dirty`, `ModDur`, `Conv`, `DV01`, `PED`) followed by benchmark latency percentiles (`p50`, `p95`, `p99`, `max`).
+Provides both a headless deterministic CLI (`bond_engine <csv_path>`) for automated benchmarking and an optional embedded HTTP/1.1 workbench (`bond_engine --serve 8080`, `src/server.hpp`, `src/web_ui.hpp`) with live term-sheet inputs, YTM slider, SVG price-yield convexity curve, and portfolio table.
 
 ## 4. System Architecture & Technical Approach
 - **Calendar Arithmetic (`src/date.hpp`)**: Uses Howard Hinnant's branchless integer civil-to-serial-day formula (`O(1)` date differences without timezone/DST state) and month-end clamping (`add_months`).
