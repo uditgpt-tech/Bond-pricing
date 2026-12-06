@@ -17,7 +17,9 @@ yubi-challenge-1-bond-pricing/
 │   ├── schedule.hpp          # Backward-rolled cash-flow schedule interface
 │   ├── bond_engine.hpp       # BondSpec, PricingResult, price_bond API
 │   ├── engine.cpp            # Core pricing, day-count, and schedule implementation
-│   └── main.cpp              # CSV market-data evaluator & 200k-valuation benchmark
+│   ├── server.hpp            # Zero-dependency HTTP/1.1 localhost server & JSON API
+│   ├── web_ui.hpp            # Embedded HTML/SVG interactive Bond Pricing Workbench
+│   └── main.cpp              # CSV evaluator, 200k benchmark, and --serve Web UI mode
 └── tests/
     └── test_invariants.cpp   # 9 automated unit, edge-case, and 1,000-bond fuzz suites
 ```
@@ -42,5 +44,11 @@ docker build -t yubi-bond-engine . && docker run --rm yubi-bond-engine
 
 **Direct Windows MinGW One-Liner (no `make` alias required):**
 ```powershell
-g++ -std=c++14 -O3 -Wall -Wextra -Werror -pedantic -Isrc src/engine.cpp tests/test_invariants.cpp -o test_invariants.exe && .\test_invariants.exe && g++ -std=c++14 -O3 -Wall -Wextra -Werror -pedantic -Isrc src/engine.cpp src/main.cpp -o bond_engine.exe && .\bond_engine.exe data\sample_bonds.csv
+g++ -std=c++14 -O3 -Wall -Wextra -Werror -pedantic -Isrc src/engine.cpp tests/test_invariants.cpp -o test_invariants.exe && .\test_invariants.exe && g++ -std=c++14 -O3 -Wall -Wextra -Werror -pedantic -Isrc src/engine.cpp src/main.cpp -lws2_32 -o bond_engine.exe && .\bond_engine.exe data\sample_bonds.csv
+```
+
+**Interactive Web Dashboard (Optional Local UI):**
+```powershell
+.\bond_engine.exe --serve 8080
+# Open http://127.0.0.1:8080 in your browser
 ```

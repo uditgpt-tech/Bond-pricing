@@ -1,6 +1,7 @@
 #include "bond_engine.hpp"
 #include "date.hpp"
 #include "day_count.hpp"
+#include "server.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -12,17 +13,13 @@
 #include <vector>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #endif
 
 namespace {
-
-struct MarketRow {
-    yubi::BondSpec spec;
-    yubi::Date settlement_date;
-    long double ytm;
-};
 
 std::string trim(const std::string& s) {
     std::size_t first = s.find_first_not_of(" \t\r\n");
@@ -31,13 +28,13 @@ std::string trim(const std::string& s) {
     return s.substr(first, last - first + 1);
 }
 
-std::vector<MarketRow> load_csv(const std::string& path) {
+std::vector<yubi::MarketEntry> load_csv(const std::string& path) {
     std::ifstream in(path);
     if (!in.is_open()) {
         throw std::runtime_error("Failed to open CSV file: " + path);
     }
 
-    std::vector<MarketRow> rows;
+    std::vector<yubi::MarketEntry> rows;
     std::string line;
     bool header_skipped = false;
     while (std::getline(in, line)) {
@@ -67,7 +64,7 @@ std::vector<MarketRow> load_csv(const std::string& path) {
             std::stoi(cols[5]),
             yubi::parse_convention(cols[6])
         };
-        rows.push_back(MarketRow{
+        rows.push_back(yubi::MarketEntry{
             spec,
             yubi::Date::parse_iso(cols[7]),
             std::stold(cols[8])
@@ -76,7 +73,7 @@ std::vector<MarketRow> load_csv(const std::string& path) {
     return rows;
 }
 
-std::vector<MarketRow> default_portfolio() {
+std::vector<yubi::MarketEntry> default_portfolio() {
     return {
         {
             {"YUBI-CORP-2030", yubi::Date::make(2025, 1, 15), yubi::Date::make(2030, 1, 15),
@@ -112,13 +109,12 @@ inline double monotonic_ns() {
 #endif
 }
 
-void run_benchmark(const std::vector<MarketRow>& rows, std::size_t batches, std::size_t batch_size) {
+void run_benchmark(const std::vector<yubi::MarketEntry>& rows, std::size_t batches, std::size_t batch_size) {
     const std::size_t n = rows.size();
     const std::size_t total_evals = batches * batch_size;
     std::vector<double> per_bond_ns;
     per_bond_ns.reserve(batches);
 
-    // Warmup
     volatile long double sink = 0.0L;
     for (std::size_t i = 0; i < 2000; ++i) {
         const auto& r = rows[i % n];
@@ -166,14 +162,41 @@ void run_benchmark(const std::vector<MarketRow>& rows, std::size_t batches, std:
 
 int main(int argc, char** argv) {
     try {
-        std::vector<MarketRow> portfolio;
-        if (argc > 1) {
-            portfolio = load_csv(argv[1]);
-        } else {
-            portfolio = default_portfolio();
+        bool serve_mode = false;
+        uint16_t port = 8080;
+        std::string csv_path;
+
+        for (int i = 1; i < argc; ++i) {
+            std::string arg = argv[i];
+            if (arg == "--serve") {
+                serve_mode = true;
+                if (i + 1 < argc && argv[i + 1][0] != '-') {
+                    port = static_cast<uint16_t>(std::stoi(argv[++i]));
+                }
+            } else {
+                csv_path = arg;
+            }
         }
+
+        std::vector<yubi::MarketEntry> portfolio;
+        if (!csv_path.empty()) {
+            portfolio = load_csv(csv_path);
+        } else {
+            std::ifstream probe("data/sample_bonds.csv");
+            if (probe.is_open()) {
+                probe.close();
+                portfolio = load_csv("data/sample_bonds.csv");
+            } else {
+                portfolio = default_portfolio();
+            }
+        }
+
         if (portfolio.empty()) {
             throw std::runtime_error("No bond rows to evaluate.");
+        }
+
+        if (serve_mode) {
+            return yubi::run_http_server(port, portfolio, monotonic_ns);
         }
 
         std::cout << "=== Yubi High-Precision Bond Pricing Engine (C++14 / 80-bit Extended Decimal) ===\n";
