@@ -2,7 +2,7 @@ Submission Header: Problem 1 – High-Precision Bond Pricing Engine
 Candidate Name: Udit Gupta
 Institution & Roll Identifier: VIT Bhopal | 23BCE11527
 GitHub Repository Link: https://github.com/uditgpt-tech/Bond-pricing
-Target Commit Hash: [Exact 7-to-40 character SHA]
+Target Commit Hash: d92ff37594f7804b5a45bf46d744a670383490d6
 
 ## 1. Problem Definition
 Fixed-income valuation requires deterministic, audit-grade computation of Dirty Price, Accrued Interest, Clean Price, Modified Duration, Convexity, DV01, and Price Elasticity of Demand (PED) across heterogeneous day-count conventions (`ACT/360`, `ACT/365F`, `30/360`, `30E/360`, `ACT/ACT-ISDA`), payment frequencies (`1, 2, 4, 12`), and irregular calendar boundaries (leap years, month-end clamping, stub periods) at sub-microsecond latency.
